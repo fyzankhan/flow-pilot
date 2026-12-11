@@ -1,0 +1,13 @@
+{
+  "name": "Automation Lab - Bulk Customer Processing",
+  "nodes": [
+    { "parameters": {}, "id": "manual", "name": "Manual Trigger", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [0, 300] },
+    { "parameters": { "method": "GET", "url": "http://host.docker.internal:3000/api/automation/customers?page=1&pageSize=100", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "options": { "timeout": 10000 } }, "id": "fetch", "name": "Fetch paginated customers", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [220, 300], "credentials": { "httpHeaderAuth": { "id": "", "name": "Automation API Key" } } },
+    { "parameters": { "jsCode": "const seen = new Set(); const valid = []; for (const customer of ($json.items ?? [])) { if (seen.has(customer.id)) continue; seen.add(customer.id); if (customer.id && customer.email?.includes('@')) valid.push({json:customer}); } return valid;" }, "id": "validate", "name": "Remove duplicates and validate", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [460, 300] },
+    { "parameters": { "batchSize": 20, "options": {} }, "id": "loop", "name": "Process customers in batches", "type": "n8n-nodes-base.splitInBatches", "typeVersion": 3, "position": [700, 300] },
+    { "parameters": { "jsCode": "return [{json:{processedCustomerId:$json.id, valid:true}}];" }, "id": "process", "name": "Process customer batch item", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [920, 180] },
+    { "parameters": { "jsCode": "return [{json:{processed: $input.all().length, invalid: 0, duplicate: 0}}];" }, "id": "stats", "name": "Generate processing statistics", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1160, 300] }
+  ],
+  "connections": { "Manual Trigger": { "main": [[{ "node": "Fetch paginated customers", "type": "main", "index": 0 }]] }, "Fetch paginated customers": { "main": [[{ "node": "Remove duplicates and validate", "type": "main", "index": 0 }]] }, "Remove duplicates and validate": { "main": [[{ "node": "Process customers in batches", "type": "main", "index": 0 }]] }, "Process customers in batches": { "main": [[{ "node": "Process customer batch item", "type": "main", "index": 0 }], [{ "node": "Generate processing statistics", "type": "main", "index": 0 }]] }, "Process customer batch item": { "main": [[{ "node": "Process customers in batches", "type": "main", "index": 0 }]] } },
+  "active": false, "settings": {}, "tags": []
+}

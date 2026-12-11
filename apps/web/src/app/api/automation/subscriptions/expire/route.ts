@@ -1,0 +1,3 @@
+import { NextResponse } from "next/server"; import { expireSubscription, parseSubscriptionId } from "@/backend/services/subscription.service"; import { unauthorized, automationError } from "@/backend/utils/automation-api";
+export const runtime = "nodejs";
+export async function POST(request: Request) { const denied = unauthorized(request); if (denied) return denied; try { const body = await request.json() as { id?: string | number }; if (body.id === undefined) return NextResponse.json({ message: "Subscription id is required" }, { status: 400 }); return NextResponse.json(await expireSubscription(parseSubscriptionId(String(body.id)))); } catch (error) { return automationError(error); } }

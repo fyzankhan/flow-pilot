@@ -1,0 +1,11 @@
+{
+  "name": "Automation Lab - Subscription Validation",
+  "nodes": [
+    { "parameters": { "httpMethod": "POST", "path": "subscription-validation", "responseMode": "responseNode", "options": {} }, "id": "webhook", "name": "Receive customer ID", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 300] },
+    { "parameters": { "method": "GET", "url": "=http://host.docker.internal:3000/api/automation/subscriptions?search={{ $json.body.customerId }}&pageSize=100", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "options": { "timeout": 10000 } }, "id": "fetch-subscriptions", "name": "Fetch customer subscriptions", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [260, 300], "credentials": { "httpHeaderAuth": { "id": "", "name": "Automation API Key" } } },
+    { "parameters": { "jsCode": "const items = $json.items ?? [];\nconst customerId = $('Receive customer ID').first().json.body.customerId;\nconst subscription = items.find(item => String(item.customerId) === String(customerId));\nreturn [{ json: { customerId, status: subscription?.effectiveStatus ?? subscription?.status ?? 'NO_SUBSCRIPTION', subscription: subscription ?? null } }];" }, "id": "determine-status", "name": "Determine effective status", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [520, 300] },
+    { "parameters": { "respondWith": "json", "responseBody": "={{ $json }}", "options": {} }, "id": "respond", "name": "Return subscription status", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1.1, "position": [780, 300] }
+  ],
+  "connections": { "Receive customer ID": { "main": [[{ "node": "Fetch customer subscriptions", "type": "main", "index": 0 }]] }, "Fetch customer subscriptions": { "main": [[{ "node": "Determine effective status", "type": "main", "index": 0 }]] }, "Determine effective status": { "main": [[{ "node": "Return subscription status", "type": "main", "index": 0 }]] } },
+  "active": false, "settings": {}, "tags": []
+}

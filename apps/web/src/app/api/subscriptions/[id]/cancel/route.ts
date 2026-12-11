@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { cancelSubscription, InvalidSubscriptionTransitionError, parseSubscriptionId, SubscriptionNotFoundError } from "@/backend/services/subscription.service";
+export const runtime = "nodejs";
+export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) { try { return NextResponse.json(await cancelSubscription(parseSubscriptionId((await context.params).id))); } catch (error) { if (error instanceof SubscriptionNotFoundError) return NextResponse.json({ message: error.message }, { status: 404 }); if (error instanceof InvalidSubscriptionTransitionError) return NextResponse.json({ message: error.message }, { status: 409 }); console.error("Subscription cancellation error", error); return NextResponse.json({ message: "Unable to cancel subscription" }, { status: 500 }); } }

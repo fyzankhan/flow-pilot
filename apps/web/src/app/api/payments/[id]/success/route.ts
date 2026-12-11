@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { InvalidPaymentTransitionError, markPaymentSuccessful, parsePaymentId, PaymentConflictError, PaymentNotFoundError } from "@/backend/services/payment.service";
+export const runtime = "nodejs";
+export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) { try { return NextResponse.json(await markPaymentSuccessful(parsePaymentId((await context.params).id))); } catch (error) { if (error instanceof PaymentNotFoundError) return NextResponse.json({ message: error.message }, { status: 404 }); if (error instanceof PaymentConflictError || error instanceof InvalidPaymentTransitionError) return NextResponse.json({ message: error.message }, { status: 409 }); console.error("Payment success error", error); return NextResponse.json({ message: "Unable to mark payment successful" }, { status: 500 }); } }

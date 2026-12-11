@@ -1,0 +1,8 @@
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+import { createAutomationLog, getAutomationLogSummary, listAutomationLogs, AutomationLogConflictError, AutomationLogNotFoundError } from "@/backend/services/automation-log.service";
+import { createAutomationLogSchema } from "@/backend/validations/automation-log.validation";
+export const runtime = "nodejs";
+function errorResponse(error: unknown) { if (error instanceof ZodError) return NextResponse.json({ message: "Validation failed", issues: error.issues }, { status: 400 }); if (error instanceof AutomationLogNotFoundError) return NextResponse.json({ message: error.message }, { status: 404 }); if (error instanceof AutomationLogConflictError) return NextResponse.json({ message: error.message }, { status: 409 }); if (error instanceof Error && error.message.includes("Payload exceeds")) return NextResponse.json({ message: error.message }, { status: 413 }); console.error("Automation logs API error", error); return NextResponse.json({ message: "Unable to process automation log request" }, { status: 500 }); }
+export async function GET(request: Request) { try { const url = new URL(request.url); if (url.searchParams.get("summary") === "true") return NextResponse.json(await getAutomationLogSummary()); return NextResponse.json(await listAutomationLogs(Object.fromEntries(url.searchParams.entries()))); } catch (error) { return errorResponse(error); } }
+export async function POST(request: Request) { try { return NextResponse.json(await createAutomationLog(createAutomationLogSchema.parse(await request.json())), { status: 201 }); } catch (error) { return errorResponse(error); } }

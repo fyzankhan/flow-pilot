@@ -1,0 +1,13 @@
+.env
+
+apps/web/.env.local
+apps/web/.env.*.local
+apps/web/node_modules/
+apps/web/.next/
+.npm-cache/
+
+backups/*
+!backups/.gitkeep
+
+*.log
+.DS_Store

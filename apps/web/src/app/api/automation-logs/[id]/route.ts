@@ -1,0 +1,7 @@
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+import { getAutomationLog, updateAutomationLog, parseAutomationLogId, AutomationLogNotFoundError, InvalidAutomationTransitionError } from "@/backend/services/automation-log.service";
+import { updateAutomationLogSchema } from "@/backend/validations/automation-log.validation";
+export const runtime = "nodejs";
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) { try { return NextResponse.json(await getAutomationLog(parseAutomationLogId((await context.params).id))); } catch (error) { return NextResponse.json({ message: error instanceof Error ? error.message : "Automation log not found" }, { status: 404 }); } }
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) { try { return NextResponse.json(await updateAutomationLog(parseAutomationLogId((await context.params).id), updateAutomationLogSchema.parse(await request.json()))); } catch (error) { if (error instanceof ZodError) return NextResponse.json({ message: "Validation failed", issues: error.issues }, { status: 400 }); if (error instanceof AutomationLogNotFoundError) return NextResponse.json({ message: error.message }, { status: 404 }); if (error instanceof InvalidAutomationTransitionError) return NextResponse.json({ message: error.message }, { status: 409 }); console.error("Automation log update API error", error); return NextResponse.json({ message: "Unable to update automation log" }, { status: 500 }); } }

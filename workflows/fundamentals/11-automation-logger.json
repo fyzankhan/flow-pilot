@@ -1,0 +1,11 @@
+{
+  "name": "Automation Lab - Automation Logger",
+  "nodes": [
+    { "parameters": {}, "id": "trigger", "name": "When called by another workflow", "type": "n8n-nodes-base.executeWorkflowTrigger", "typeVersion": 1.1, "position": [0, 300] },
+    { "parameters": { "jsCode": "const input=$json; if(!input.workflowName||!input.executionId||!input.status) throw new Error('workflowName, executionId and status are required'); return [{json:input}];" }, "id": "validate", "name": "Validate execution metadata", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [240, 300] },
+    { "parameters": { "method": "POST", "url": "http://host.docker.internal:3000/api/automation/logs", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "sendBody": true, "jsonBody": "={{ $json }}", "options": { "timeout": 10000 } }, "id": "create", "name": "Create or update automation log", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [500, 300], "credentials": { "httpHeaderAuth": { "id": "", "name": "Automation API Key" } } },
+    { "parameters": { "jsCode": "return [{json:{logged:true,result:$json}}];" }, "id": "return", "name": "Return logging result", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [740, 300] }
+  ],
+  "connections": { "When called by another workflow": { "main": [[{ "node": "Validate execution metadata", "type": "main", "index": 0 }]] }, "Validate execution metadata": { "main": [[{ "node": "Create or update automation log", "type": "main", "index": 0 }]] }, "Create or update automation log": { "main": [[{ "node": "Return logging result", "type": "main", "index": 0 }]] } },
+  "active": false, "settings": {}, "tags": []
+}

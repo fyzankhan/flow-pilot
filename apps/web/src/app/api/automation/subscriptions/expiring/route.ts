@@ -1,0 +1,3 @@
+import { NextResponse } from "next/server"; import { listSubscriptions } from "@/backend/services/subscription.service"; import { unauthorized, automationError } from "@/backend/utils/automation-api";
+export const runtime = "nodejs";
+export async function GET(request: Request) { const denied = unauthorized(request); if (denied) return denied; try { const url = new URL(request.url); const days = Math.min(30, Math.max(1, Number(url.searchParams.get("days") ?? 7))); return NextResponse.json(await listSubscriptions({ page: url.searchParams.get("page") ?? 1, pageSize: url.searchParams.get("pageSize") ?? 100, status: "ACTIVE", expiresBefore: new Date(Date.now() + days * 86400000).toISOString() })); } catch (error) { return automationError(error); } }

@@ -1,0 +1,13 @@
+{
+  "name": "Automation Lab - Connectivity Test",
+  "nodes": [
+    { "parameters": {}, "id": "manual-trigger", "name": "Manual Trigger", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [240, 300] },
+    { "parameters": { "method": "GET", "url": "http://host.docker.internal:3000/api/automation/health", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "options": { "timeout": 10000 } }, "id": "automation-health", "name": "Call Automation Health", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [520, 300], "credentials": { "httpHeaderAuth": { "id": "", "name": "Automation API Key" } } }
+  ],
+  "connections": { "Manual Trigger": { "main": [[{ "node": "Call Automation Health", "type": "main", "index": 0 }]] } },
+  "active": false,
+  "settings": {},
+  "versionId": "automation-lab-connectivity-test",
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": []
+}

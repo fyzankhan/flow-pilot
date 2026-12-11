@@ -1,0 +1,3 @@
+import { NextResponse } from "next/server"; import { parseAutomationLogId, updateAutomationLog } from "@/backend/services/automation-log.service"; import { unauthorized, automationError } from "@/backend/utils/automation-api"; import { updateAutomationLogSchema } from "@/backend/validations/automation-log.validation";
+export const runtime = "nodejs";
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) { const denied = unauthorized(request); if (denied) return denied; try { return NextResponse.json(await updateAutomationLog(parseAutomationLogId((await context.params).id), updateAutomationLogSchema.parse(await request.json()))); } catch (error) { return automationError(error); } }

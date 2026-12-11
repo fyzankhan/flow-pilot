@@ -1,0 +1,9 @@
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+import { generateCompleteDataset, generateCustomers, generatePayments, generateSubscriptionPlans, generateSubscriptions, getTestDataStats } from "@/backend/services/faker.service";
+import { defaultTestDataQuantities, testDataGenerateSchema } from "@/backend/validations/test-data.validation";
+export const runtime = "nodejs";
+export async function POST(request: Request) {
+  if (process.env.NODE_ENV === "production") return NextResponse.json({ message: "Not found" }, { status: 404 });
+  try { const parsed = testDataGenerateSchema.parse(await request.json()); const quantities = { ...defaultTestDataQuantities, ...parsed.quantities }; let generated = { plans: 0, customers: 0, subscriptions: 0, payments: 0 }; if (parsed.target === "all") generated = await generateCompleteDataset(quantities); if (parsed.target === "plans") generated.plans = (await generateSubscriptionPlans(Math.max(quantities.plans - 3, 0))).length; if (parsed.target === "customers") generated.customers = (await generateCustomers(quantities.customers)).length; if (parsed.target === "subscriptions") generated.subscriptions = (await generateSubscriptions(quantities.subscriptions)).length; if (parsed.target === "payments") generated.payments = (await generatePayments(quantities.payments)).length; return NextResponse.json({ target: parsed.target, requested: quantities, generated, stats: await getTestDataStats() }, { status: 201 }); } catch (error) { if (error instanceof ZodError) return NextResponse.json({ message: "Validation failed", issues: error.issues }, { status: 400 }); const message = error instanceof Error ? error.message : ""; if (message.includes("before generating")) return NextResponse.json({ message }, { status: 409 }); console.error("Test data generation API error", error); return NextResponse.json({ message: "Unable to generate test data" }, { status: 500 }); }
+}

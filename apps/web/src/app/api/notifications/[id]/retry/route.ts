@@ -1,0 +1,2 @@
+import { NextResponse } from "next/server"; import { retryNotification, parseNotificationId } from "@/backend/services/notification.service";
+export const runtime = "nodejs"; export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) { try { return NextResponse.json(await retryNotification(parseNotificationId((await context.params).id))); } catch (error) { return NextResponse.json({ message: error instanceof Error ? error.message : "Unable to retry notification" }, { status: 409 }); } }

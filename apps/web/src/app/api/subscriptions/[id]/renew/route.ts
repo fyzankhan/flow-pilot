@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { InvalidSubscriptionTransitionError, parseSubscriptionId, renewSubscription, SubscriptionConflictError, SubscriptionNotFoundError } from "@/backend/services/subscription.service";
+export const runtime = "nodejs";
+export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) { try { return NextResponse.json(await renewSubscription(parseSubscriptionId((await context.params).id))); } catch (error) { if (error instanceof SubscriptionNotFoundError) return NextResponse.json({ message: error.message }, { status: 404 }); if (error instanceof SubscriptionConflictError || error instanceof InvalidSubscriptionTransitionError) return NextResponse.json({ message: error.message }, { status: 409 }); console.error("Subscription renewal error", error); return NextResponse.json({ message: "Unable to renew subscription" }, { status: 500 }); } }

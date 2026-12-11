@@ -1,0 +1,10 @@
+import { MigrationInterface, QueryRunner } from "typeorm";
+export class AutomationLogs1796725000000 implements MigrationInterface {
+  name = "AutomationLogs1796725000000";
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`CREATE TYPE "public"."automation_logs_trigger_type_enum" AS ENUM('MANUAL', 'WEBHOOK', 'SCHEDULE', 'EVENT')`); await queryRunner.query(`CREATE TYPE "public"."automation_logs_status_enum" AS ENUM('RUNNING', 'SUCCESS', 'FAILED', 'SKIPPED')`);
+    await queryRunner.query(`CREATE TABLE "automation_logs" ("id" SERIAL NOT NULL, "workflow_name" character varying(200) NOT NULL, "workflow_id" character varying(160) NOT NULL, "execution_id" character varying(160) NOT NULL, "trigger_type" "public"."automation_logs_trigger_type_enum" NOT NULL, "status" "public"."automation_logs_status_enum" NOT NULL DEFAULT 'RUNNING', "input_data" jsonb DEFAULT '{}'::jsonb, "output_data" jsonb DEFAULT '{}'::jsonb, "error_message" text, "started_at" TIMESTAMP WITH TIME ZONE NOT NULL, "completed_at" TIMESTAMP WITH TIME ZONE, "duration_ms" integer, "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "UQ_automation_logs_workflow_execution" UNIQUE ("workflow_id", "execution_id"), CONSTRAINT "PK_automation_logs" PRIMARY KEY ("id"))`);
+    await queryRunner.query(`CREATE INDEX "IDX_automation_logs_workflow_name" ON "automation_logs" ("workflow_name")`); await queryRunner.query(`CREATE INDEX "IDX_automation_logs_status" ON "automation_logs" ("status")`); await queryRunner.query(`CREATE INDEX "IDX_automation_logs_started_at" ON "automation_logs" ("started_at")`);
+  }
+  public async down(queryRunner: QueryRunner): Promise<void> { await queryRunner.query(`DROP INDEX "public"."IDX_automation_logs_started_at"`); await queryRunner.query(`DROP INDEX "public"."IDX_automation_logs_status"`); await queryRunner.query(`DROP INDEX "public"."IDX_automation_logs_workflow_name"`); await queryRunner.query(`DROP TABLE "automation_logs"`); await queryRunner.query(`DROP TYPE "public"."automation_logs_status_enum"`); await queryRunner.query(`DROP TYPE "public"."automation_logs_trigger_type_enum"`); }
+}

@@ -1,0 +1,2 @@
+import { NextResponse } from "next/server"; import { cancelNotification, parseNotificationId } from "@/backend/services/notification.service";
+export const runtime = "nodejs"; export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) { try { return NextResponse.json(await cancelNotification(parseNotificationId((await context.params).id))); } catch (error) { return NextResponse.json({ message: error instanceof Error ? error.message : "Unable to cancel notification" }, { status: 409 }); } }

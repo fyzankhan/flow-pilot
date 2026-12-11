@@ -1,0 +1,13 @@
+{
+  "name": "Automation Lab - Notification Processing",
+  "nodes": [
+    { "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 15 }] } }, "id": "schedule", "name": "Configurable schedule", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 300] },
+    { "parameters": { "method": "GET", "url": "http://host.docker.internal:3000/api/automation/notifications/pending?page=1&pageSize=100", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "options": { "timeout": 10000 } }, "id": "pending", "name": "Fetch due pending notifications", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [240, 300], "credentials": { "httpHeaderAuth": { "id": "", "name": "Automation API Key" } } },
+    { "parameters": { "jsCode": "const now=Date.now(); return ($json.items??[]).filter(item=>!item.scheduledAt || new Date(item.scheduledAt).getTime()<=now);" }, "id": "due", "name": "Filter scheduled time", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [480, 300] },
+    { "parameters": { "batchSize": 10, "options": {} }, "id": "loop", "name": "Process notification batches", "type": "n8n-nodes-base.splitInBatches", "typeVersion": 3, "position": [700, 300] },
+    { "parameters": { "method": "POST", "url": "=http://host.docker.internal:3000/api/automation/notifications/{{ $json.id }}/send", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "options": { "timeout": 10000, "response": { "response": { "neverError": true } } } }, "id": "send", "name": "Simulate notification delivery", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [940, 180], "credentials": { "httpHeaderAuth": { "id": "", "name": "Automation API Key" } } },
+    { "parameters": { "jsCode": "return [{json:{notificationId:$json.id,processed:true,retryLimit:3}}];" }, "id": "result", "name": "Handle delivery result", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1160, 180] }
+  ],
+  "connections": { "Configurable schedule": { "main": [[{ "node": "Fetch due pending notifications", "type": "main", "index": 0 }]] }, "Fetch due pending notifications": { "main": [[{ "node": "Filter scheduled time", "type": "main", "index": 0 }]] }, "Filter scheduled time": { "main": [[{ "node": "Process notification batches", "type": "main", "index": 0 }]] }, "Process notification batches": { "main": [[{ "node": "Simulate notification delivery", "type": "main", "index": 0 }], [{ "node": "Handle delivery result", "type": "main", "index": 0 }]] }, "Simulate notification delivery": { "main": [[{ "node": "Handle delivery result", "type": "main", "index": 0 }]] } },
+  "active": false, "settings": {}, "tags": []
+}

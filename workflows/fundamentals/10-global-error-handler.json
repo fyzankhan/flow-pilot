@@ -1,0 +1,10 @@
+{
+  "name": "Automation Lab - Global Error Handler",
+  "nodes": [
+    { "parameters": {}, "id": "error", "name": "Error Trigger", "type": "n8n-nodes-base.errorTrigger", "typeVersion": 1, "position": [0, 300] },
+    { "parameters": { "jsCode": "const error=$json.execution?.error ?? $json.error ?? {}; return [{json:{workflowName:$json.workflow?.name??'unknown',executionId:$json.execution?.id??'unknown',message:String(error.message??'Workflow failed').slice(0,2000),stack:String(error.stack??'').slice(0,4000)}}];" }, "id": "sanitize", "name": "Sanitize error details", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [240, 300] },
+    { "parameters": { "method": "POST", "url": "http://host.docker.internal:3000/api/automation/logs", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "sendBody": true, "jsonBody": "={{ { workflowName: $json.workflowName, workflowId: 'error-handler', executionId: $json.executionId, triggerType: 'EVENT', status: 'FAILED', errorMessage: $json.message, inputData: {}, outputData: { stack: $json.stack } } }}", "options": { "timeout": 10000 } }, "id": "log", "name": "Record failed execution", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [500, 300], "credentials": { "httpHeaderAuth": { "id": "", "name": "Automation API Key" } } }
+  ],
+  "connections": { "Error Trigger": { "main": [[{ "node": "Sanitize error details", "type": "main", "index": 0 }]] }, "Sanitize error details": { "main": [[{ "node": "Record failed execution", "type": "main", "index": 0 }]] } },
+  "active": false, "settings": { "saveManualExecutions": true }, "tags": []
+}

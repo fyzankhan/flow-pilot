@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server"; import { createNotification, listNotifications } from "@/backend/services/notification.service"; import { unauthorized, automationError } from "@/backend/utils/automation-api"; import { createNotificationSchema } from "@/backend/validations/notification.validation";
+export const runtime = "nodejs";
+export async function POST(request: Request) { const denied = unauthorized(request); if (denied) return denied; try { return NextResponse.json(await createNotification(createNotificationSchema.parse(await request.json())), { status: 201 }); } catch (error) { return automationError(error); } }
+export async function GET(request: Request) { const denied = unauthorized(request); if (denied) return denied; try { return NextResponse.json(await listNotifications(Object.fromEntries(new URL(request.url).searchParams.entries()))); } catch (error) { return automationError(error); } }
